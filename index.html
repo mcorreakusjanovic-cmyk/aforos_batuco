@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#172B3A">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Libreta de aforos</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com https://apis.google.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://tiles.maps.eox.at https://*.google.com; font-src 'self' data:; connect-src 'self' blob: data: https://www.googleapis.com https://accounts.google.com https://content.googleapis.com https://tiles.openfreemap.org https://tiles.maps.eox.at; worker-src 'self' blob:; child-src 'self' blob: https://accounts.google.com https://docs.google.com; frame-src https://accounts.google.com https://docs.google.com https://drive.google.com; object-src 'none'; base-uri 'self'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="style.css?v=d92f43ab">
+</head>
+<body>
+<div id="splash" aria-hidden="true">
+  <div class="spbg" id="spBg"></div>
+  <div class="sp">
+    <div class="splogo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C32 4 12 26 12 40a20 20 0 0 0 40 0C52 26 32 4 32 4Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M19 43l9-12 5 6 4-4 8 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 50c4-2.5 8-2.5 12 0s8 2.5 14-.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></div>
+    <div class="t1">Libreta de aforos</div>
+    <div class="t2">Hidrometría en terreno</div>
+    <div class="spin"></div>
+    <div class="t3">Cargando entorno…</div>
+  </div>
+</div>
+
+<header class="appbar" id="appbar">
+  <button type="button" class="ib" id="hdBack" aria-label="Volver" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="brand"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4C32 4 12 26 12 40a20 20 0 0 0 40 0C52 26 32 4 32 4Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M19 43l9-12 5 6 4-4 8 10" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M18 50c4-2.5 8-2.5 12 0s8 2.5 14-.5" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg></div><div class="tt"><h1 id="hdTitle">Libreta de aforos</h1><span id="hdSub">Hidrometría en terreno</span></div></div>
+  <div class="aforo" id="hdAforo" hidden>
+    <select id="pick" aria-label="Aforo abierto"></select>
+    <button id="btnNew" type="button" class="ib acc" aria-label="Nuevo aforo" title="Nuevo aforo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
+  <button type="button" class="syncchip" id="hdSync" hidden><i></i><span>Drive</span></button>
+  <button type="button" class="ib" id="hdMenu" aria-label="Menú"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></button>
+</header>
+
+<nav class="nav" id="nav" aria-label="Secciones del proyecto" hidden>
+  <a href="#/p/resumen" data-v="resumen"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg></span><span>Resumen</span></a>
+  <a href="#/p/aforo" data-v="aforo"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9.5 3h5v3h-5zM9 11h6M9 15h4"/></svg></span><span>Aforo</span></a>
+  <a href="#/p/resultados" data-v="resultados"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><span>Resultados</span></a>
+  <a href="#/p/mapa" data-v="mapa"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span>Mapa</span></a>
+  <a href="#/p/analisis" data-v="analisis"><span class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 14c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg></span><span>Análisis</span></a>
+</nav>
+
+<main>
+<!-- ================= INICIO ================= -->
+<section class="view narrow" id="s-inicio" hidden>
+  <div class="homehead">
+    <div class="hh-bg" id="homeBg"></div>
+    <span class="hh-date" id="homeDate"></span>
+    <h2 id="homeHello">¡Hola!</h2>
+    <p>¿Qué quieres hacer hoy?</p>
+    <svg class="hh-wave" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 Q60 4 130 18 T260 16 T400 10 V40 H0Z" fill="var(--bg)"/><path d="M0 30 Q80 14 170 26 T400 20" fill="none" stroke="var(--dat)" stroke-opacity=".5" stroke-width="2"/></svg>
+  </div>
+  <button type="button" class="bigstart" id="homeStart"><span class="bs-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg></span><b>Iniciar proyecto</b><span>Cargar un proyecto o crear uno nuevo</span></button>
+  <button type="button" class="continue" id="homeContinue" hidden></button>
+  <div>
+    <h3 class="sect">Accesos rápidos</h3>
+    <div class="quick">
+      <button type="button" data-q="proyectos"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span>Mis proyectos</button>
+      <button type="button" data-q="mapa"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span>Mapas</button>
+      <button type="button" data-q="analisis"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg></span>Análisis</button>
+      <button type="button" data-q="ajustes"><span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span>Configuración</button>
+    </div>
+  </div>
+  <div id="homeProjBox">
+    <h3 class="sect" id="homeCount">Proyectos</h3>
+    <div class="tiles" id="homeProjects"></div>
+  </div>
+  <div class="two-even view" style="padding:0">
+    <div class="card" id="homeDrive"></div>
+    <div class="card">
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Tus datos son tuyos</h2>
+      <p class="sub" style="margin:6px 0 10px">La app no tiene servidor propio. Los proyectos viven en este dispositivo y, si lo activas, en tu Google Drive. Nadie más los recibe salvo a quien compartas.</p>
+      <div class="btns"><a class="btn ghost" href="#/ajustes/seguridad">Seguridad y privacidad</a></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EMPEZAR ================= -->
+<section class="view narrow" id="s-empezar" hidden>
+  <div class="startlist">
+    <button type="button" class="opt dark" id="chOpen"><span class="oi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 1.6H5A2 2 0 0 1 3 18z"/></svg></span><span><b>Editar proyecto existente</b><small>De este dispositivo, de Google Drive o de un respaldo</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="opt" id="chNew"><span class="oi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span><b>Cargar nuevo proyecto</b><small>Empieza desde cero o con la plantilla Batuco</small></span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="card" id="openPane" hidden>
+    <h2>Proyectos anteriores</h2>
+    <p class="sub">Toca un proyecto para abrirlo.</p>
+    <div class="tiles" id="openList"></div>
+    <div class="btns" style="margin-top:16px">
+      <button type="button" id="openDrive"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.6A3.8 3.8 0 0 1 17.5 18z"/></svg> Abrir desde Google Drive</button>
+      <button type="button" id="openFile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg> Importar respaldo (.json)</button>
+      <input type="file" id="openFileIn" accept=".json,application/json" hidden>
+    </div>
+  </div>
+  <p class="sect" style="margin:6px 0 0">O también puedes:</p>
+  <button type="button" class="dashed" id="chKmz"><span class="oi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span><span><b>Cargar KMZ</b><small>Mapas y capas de Google Earth o QGIS</small></span></button>
+  <p class="sect" style="margin:6px 0 0">O ingresar coordenadas:</p>
+  <button type="button" class="fieldbtn" id="chCoords"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/></svg><span>UTM / SIRGAS</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button type="button" class="soft" id="chGo">Continuar <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</section>
+
+<!-- ================= NUEVO PROYECTO ================= -->
+<section class="view narrow" id="s-nuevo" hidden>
+  <div><div class="wiz" id="wizBar"><i></i><i></i><i></i></div><p class="src" id="wizStep"></p></div>
+  <div class="card" data-wz="1">
+    <h2>Datos del proyecto</h2>
+    <p class="sub">Puedes cambiarlos después.</p>
+    <div class="grid">
+      <label class="full">Nombre<input id="nwName" maxlength="80" placeholder="Ej.: Estero Lampa, campaña de verano"></label>
+      <label class="full">Descripción<textarea id="nwDesc" maxlength="1000" placeholder="Objetivo, mandante, licitación…"></textarea></label>
+      <label class="full">Plantilla<select id="nwTpl"><option value="">En blanco</option><option value="batuco">Humedal de Batuco (P1–P4, Miranda 2025 y Barrera 2011)</option></select></label>
+    </div>
+  </div>
+  <div class="card" data-wz="2" hidden>
+    <h2>Ubicación</h2>
+    <p class="sub">Elige cómo definir los puntos de aforo.</p>
+    <div class="seg" id="nwMode" role="group" aria-label="Forma de ubicar el proyecto">
+      <button type="button" data-m="kmz">KMZ o KML</button><button type="button" data-m="coords">Coordenadas</button><button type="button" data-m="none">Sin mapa</button>
+    </div>
+    <div id="nwKmz" style="margin-top:16px" hidden>
+      <label>Archivo KMZ o KML (Google Earth, QGIS…)<input type="file" id="nwKmzIn" accept=".kmz,.kml,application/vnd.google-earth.kmz,application/vnd.google-earth.kml+xml"></label>
+      <p class="src" style="margin-top:8px">Se leen puntos, líneas, polígonos e imágenes superpuestas. El archivo se procesa en tu dispositivo; no se envía a ningún lado. Máximo 30 MB.</p>
+      <ul class="qc" id="nwKmzRes" style="margin-top:10px"></ul>
+    </div>
+    <div id="nwCoords" style="margin-top:16px" hidden>
+      <div class="grid">
+        <label>Sistema<select id="nwSys"><option value="utm-WGS84">UTM · WGS84</option><option value="utm-SIRGAS">UTM · SIRGAS-Chile</option><option value="geo">Geográficas (lat, lon)</option></select></label>
+        <label>Huso<select id="nwZone"><option value="19">19 S</option><option value="18">18 S</option><option value="17">17 S</option></select></label>
+      </div>
+      <details><summary>Pegar varias filas</summary>
+        <label>Una por línea: código; nombre; este; norte (o lat; lon)<textarea id="nwPaste" placeholder="P1; Entrada; 330729; 6325192"></textarea></label>
+        <div class="btns" style="margin-top:8px"><button type="button" id="nwPasteGo">Agregar filas</button></div>
+      </details>
+    </div>
+    <div id="nwPtsBox" style="margin-top:14px" hidden>
+      <h3 id="nwPtsT">Puntos de aforo</h3>
+      <div class="scroll"><table id="nwPts"></table></div>
+      <div class="btns" style="margin-top:8px"><button type="button" id="nwAddPt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Agregar punto</button></div>
+      <p class="src" id="nwPtsNote" style="margin-top:8px"></p>
+    </div>
+  </div>
+  <div class="card" data-wz="3" hidden>
+    <h2>Todo listo</h2>
+    <p class="sub">Revisa antes de crear el proyecto.</p>
+    <div id="nwSum"></div>
+  </div>
+  <div class="btns" style="justify-content:space-between">
+    <button type="button" id="nwPrev"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg> Atrás</button>
+    <button type="button" class="pri" id="nwNext">Siguiente</button>
+  </div>
+</section>
+
+<!-- ================= AJUSTES ================= -->
+<section class="view" id="s-ajustes" hidden>
+  <div class="two-even view" style="padding:0">
+    <div class="col">
+      <div class="card">
+        <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.1-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="15" cy="7.5" r="1.1"/></svg> Personalización</h2>
+        <p class="sub">Haz tu app única. Los cambios se ven al instante.</p>
+        <div class="tabs" id="stTabs" role="tablist"><button type="button" role="tab" data-t="int">Interfaz</button><button type="button" role="tab" data-t="blq">Bloques</button><button type="button" role="tab" data-t="fte">Fuente</button></div>
+        <div data-tp="int">
+          <label>Tu nombre (saludo y aforador por defecto)<input id="stName" maxlength="60" autocomplete="name" placeholder="Ej.: Matías"></label>
+          <h3>Tema de color</h3>
+          <div class="dots" id="stThemes"></div>
+          <h3>Modo</h3>
+          <div class="seg" id="stMode"><button type="button" data-v="light"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg> Claro</button><button type="button" data-v="dark"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg> Oscuro</button><button type="button" data-v="auto">Automático</button></div>
+          <details><summary>Colores propios</summary>
+          <div class="grid">
+            <label>Principal<input type="color" id="stC_pri"></label>
+            <label>Secundario<input type="color" id="stC_sec"></label>
+            <label>Datos y gráficos<input type="color" id="stC_dat"></label>
+            <label>Fondo<input type="color" id="stC_bg"></label>
+          </div></details>
+          <h3>Movimiento</h3>
+          <label class="chk"><input type="checkbox" id="stAnim"> Animaciones</label>
+          <label class="chk" style="margin-top:6px"><input type="checkbox" id="stSplash"> Animación de entrada</label>
+        </div>
+        <div data-tp="blq" hidden>
+          <h3>Tamaño de bloques</h3>
+          <div class="seg sml" id="stBlk"><button type="button" data-v="s">S</button><button type="button" data-v="m">M</button><button type="button" data-v="l">L</button></div>
+          <p class="src" style="margin-top:6px">Aplica a todos los bloques del panel. Cada bloque también se puede ajustar con «Editar panel».</p>
+          <div class="segrow">Densidad<div class="seg" id="stDens"><button type="button" data-v="c">Compacta</button><button type="button" data-v="n">Normal</button><button type="button" data-v="a">Amplia</button></div></div>
+          <div class="segrow">Esquinas<div class="seg" id="stRad"><button type="button" data-v="4">Rectas</button><button type="button" data-v="12">Suaves</button><button type="button" data-v="16">Medias</button><button type="button" data-v="24">Redondas</button></div></div>
+        </div>
+        <div data-tp="fte" hidden>
+          <label>Tipo de fuente<select id="stFont"><option value="Inter">Inter</option><option value="IBM Plex Sans">IBM Plex Sans</option><option value="Source Sans 3">Source Sans 3</option><option value="Atkinson Hyperlegible">Atkinson Hyperlegible (alta legibilidad)</option><option value="Roboto Slab">Roboto Slab</option><option value="JetBrains Mono">JetBrains Mono</option></select></label>
+          <label style="margin-top:12px">Tamaño <span id="stFsV"></span><input type="range" id="stFs" min="85" max="130" step="5"></label>
+          <p class="fontprev" id="stFontPrev">Caudal 260,7 L/s · Aforo P4 · Campaña 1</p>
+        </div>
+        <div class="btns" style="margin-top:18px"><button type="button" class="pri wide-btn" id="stSave">Guardar cambios</button><button type="button" class="ghost" id="stReset">Restablecer</button></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" id="stDrive"></div>
+      <div class="card">
+        <h2>Datos en este dispositivo</h2>
+        <p class="sub" id="stLocal"></p>
+        <div class="btns">
+          <button type="button" id="stBackupAll"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Respaldo de todo</button>
+          <button type="button" id="stImport"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg> Importar respaldo</button>
+          <button type="button" class="del" id="stWipe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Borrar todo de este dispositivo</button>
+        </div>
+      </div>
+      <div class="card" id="secCard">
+        <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Seguridad y privacidad</h2>
+        <ul class="qc" style="margin-top:10px">
+          <li class="ok"><i>✓</i><span>Sin servidor propio<small>La app es solo código en tu navegador. No hay base de datos central ni cuentas de la app.</small></span></li>
+          <li class="ok"><i>✓</i><span>Acceso mínimo a Drive<small>Permiso «drive.file»: la app ve solo los archivos que ella crea o que tú eliges. No puede leer el resto de tu Drive.</small></span></li>
+          <li class="ok"><i>✓</i><span>Sesión solo en memoria<small>El token de Google no se guarda en el dispositivo; vence en una hora y al cerrar sesión se revoca.</small></span></li>
+          <li class="ok"><i>✓</i><span>Archivos revisados antes de usarse<small>KMZ, KML y respaldos se validan en el dispositivo: tamaño máximo, sin rutas ni entidades XML, solo geometrías, nombres e imágenes PNG/JPG.</small></span></li>
+          <li class="ok"><i>✓</i><span>Respaldos cifrados<small>Opcional: AES-GCM de 256 bits con una contraseña que solo tú conoces. Si la olvidas, no hay forma de recuperarla.</small></span></li>
+          <li class="ok"><i>✓</i><span>Conexiones limitadas<small>Solo Google (sesión y Drive), OpenFreeMap (mapa) y EOX (satélite). Sin analítica ni publicidad.</small></span></li>
+          <li class="info"><i>i</i><span>Lo que queda en el dispositivo<small>Los proyectos se guardan sin cifrar en el almacenamiento del navegador para trabajar sin señal. Protege el teléfono con bloqueo de pantalla.</small></span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESUMEN ================= -->
+<section class="view" id="v-resumen" hidden>
+  <div class="cover" id="rsCover">
+    <div class="cv-img" id="rsCoverImg"></div>
+    <div class="cv-card"><h2 id="rsName"></h2><span id="rsCamp"></span></div>
+    <button type="button" class="cv-btn" id="rsCoverBtn" aria-label="Cambiar portada"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></button>
+    <input type="file" id="rsCoverIn" accept="image/*" hidden>
+  </div>
+  <p class="sub" id="rsDesc" style="margin:0"></p>
+  <div class="cardhead" style="align-items:center;margin-top:-4px"><div><h3 class="sect" style="margin:0">Panel del proyecto</h3></div><button type="button" class="ghost" id="rsEdit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg> Editar panel</button></div>
+  <div class="note" id="rsEditNote" hidden>Arrastra <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg> para mover. Usa <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg> para cambiar el tamaño y <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> para ocultar. <button type="button" class="pri" id="rsDone">Listo</button> <button type="button" class="ghost" id="rsReset">Orden original</button></div>
+  <div class="dash" id="dash"></div>
+</section>
+<!-- ================= AFORO ================= -->
+<section class="view" id="v-aforo" hidden>
+  <div class="card" id="histCard">
+    <div class="cardhead" style="align-items:center"><div><h2>Aforos del proyecto</h2><p class="sub" id="histSub" style="margin:0"></p></div><button type="button" class="pri" id="histNew"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Nuevo aforo</button></div>
+    <div class="chips" id="histFilter" style="margin-top:12px"></div>
+    <div class="hist" id="histList"></div>
+    <button type="button" class="ghost" id="histMore" hidden style="width:100%;margin-top:6px"></button>
+  </div>
+  <div class="edbar" id="edBar" hidden><span class="ed-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="ed-t"><small>Editando</small><b id="edTitle"></b></span><button type="button" class="del" id="edDel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Eliminar aforo</button></div>
+  <div id="sampleNote" class="note" hidden>Aforo de ejemplo con datos de P4, campaña 1 (posiciones b supuestas). No se sincroniza. <button type="button" id="btnDropSample" class="del">Eliminar ejemplo</button></div>
+  <div id="noAforo" hidden><button type="button" id="btnFirst" hidden></button></div>
+  <div class="card" id="head">
+    <h2><span class="step">1</span>Datos del aforo</h2>
+    <p class="sub">Identificación, regla y bordes del agua en la huincha.</p>
+    <div class="grid">
+      <label>Campaña<input id="f_campana" inputmode="numeric"></label>
+      <label>Punto<select id="f_punto"></select></label>
+      <label>Fecha<input id="f_fecha" type="date"></label>
+      <label class="wide">Hora inicio<span class="row"><input id="f_hi" type="time"><button type="button" data-now="f_hi">Ahora</button></span></label>
+      <label class="wide">Hora término<span class="row"><input id="f_ht" type="time"><button type="button" data-now="f_ht">Ahora</button></span></label>
+      <label>Regla inicio (cm)<input id="f_ri" inputmode="decimal"></label>
+      <label>Regla término (cm)<input id="f_rf" inputmode="decimal"></label>
+      <label>Ancho superficial (m)<input id="f_ancho" inputmode="decimal"></label>
+      <label>Borde izq. en huincha (m)<input id="f_bl" inputmode="decimal"></label>
+      <label>Prof. borde izq. (m)<input id="f_dl" inputmode="decimal"></label>
+      <label>Borde der. en huincha (m)<input id="f_br" inputmode="decimal" placeholder="izq. + ancho"></label>
+      <label>Prof. borde der. (m)<input id="f_dr" inputmode="decimal"></label>
+      <label>La huincha parte en<select id="f_inicio"><option value="MI">Margen izquierda</option><option value="MD">Margen derecha</option></select></label>
+    </div>
+    <details>
+      <summary>Equipo, personas y ubicación</summary>
+      <div class="grid">
+        <label>Aforador<input id="f_aforador"></label>
+        <label>Anotador<input id="f_anotador"></label>
+        <label>UTM Este<input id="f_este" inputmode="decimal"></label>
+        <label>UTM Norte<input id="f_norte" inputmode="decimal"></label>
+        <label>Equipo / n.º serie<input id="f_equipo"></label>
+        <label>Vel. mínima equipo (m/s)<input id="f_vmin" inputmode="decimal"></label>
+        <label>Duración lectura (s)<input id="f_dur" inputmode="numeric"></label>
+        <label>Método<select id="f_metodo"><option value="auto">Auto: 0,6d si d &lt; 0,75 m</option><option value="1p">1 punto (0,6d)</option><option value="2p">2 puntos (0,2d y 0,8d)</option></select></label>
+      </div>
+    </details>
+    <div class="gpsrow"><button type="button" id="btnGps"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg> Usar GPS</button><span class="status" id="gpsTxt">Toma la posición de la sección con el GPS del teléfono.</span></div>
+    <label>Observaciones (viento, compuerta, descargas, contraflujo…)<textarea id="f_obs"></textarea></label>
+  </div>
+
+  <div class="card" id="planCard" hidden>
+    <h2><span class="step">2</span>Ubicación de las verticales</h2>
+    <p class="sub" id="planTxt"></p>
+    <div class="grid" style="max-width:520px">
+      <label>Número de verticales<input id="f_nplan" inputmode="numeric"></label>
+      <label>Separación (m)<input id="planSep" readonly></label>
+    </div>
+    <div class="plan"><svg id="planSvg" role="img" aria-label="Ancho del cauce a escala con la posición sugerida de cada vertical"></svg></div>
+    <ul class="pos" id="planList"></ul>
+    <div class="btns" style="margin-top:10px"><button type="button" class="pri" id="btnApplyPlan">Usar estas posiciones</button></div>
+    <p class="status" style="margin-top:8px">Si al medir una vertical supera el 10 % del caudal, agrega otra entre ella y su vecina (ISO 748:2021, 7.1.2).</p>
+  </div>
+
+  <div class="card">
+    <div class="cardhead" style="align-items:center"><div><h2><span class="step">3</span>Verticales</h2></div>
+      <div class="stepper" role="group" aria-label="Número de verticales"><button type="button" id="vMinus" aria-label="Quitar la última vertical">−</button><b id="vCount">0</b><button type="button" id="vPlus" aria-label="Agregar vertical al final">+</button></div></div>
+    <p class="sub">b desde el cero de la huincha. Cada tarjeta indica dónde va el sensor, medido desde la superficie y sobre el fondo.</p>
+    <div class="vlist" id="vlist"></div>
+    <div class="btns" style="margin-top:10px"><button type="button" class="pri" id="btnAddV"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Vertical</button></div>
+  </div>
+
+  <div class="card" id="fotoCard">
+    <h2><span class="step">4</span>Fotos</h2>
+    <p class="sub">Sección, regla, aguas arriba y abajo. Se reducen a 1600 px y quedan en el teléfono; si el proyecto está en Drive, también se suben.</p>
+    <div class="photos" id="photoGrid"></div>
+    <div class="btns" style="margin-top:12px">
+      <label class="btn pri"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg> Tomar foto<input type="file" id="phCam" accept="image/*" capture="environment" hidden></label>
+      <label class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg> Elegir de la galería<input type="file" id="phGal" accept="image/*" multiple hidden></label>
+    </div>
+  </div>
+</section>
+
+<!-- ================= RESULTADOS ================= -->
+<section class="view two" id="v-resultados" hidden>
+  <div class="col">
+    <div class="card">
+      <div class="readout">
+        <div class="kv q">Caudal<b id="kQ">–</b></div>
+        <div class="kv">Área<b id="kA">–</b></div>
+        <div class="kv">Velocidad media<b id="kV">–</b></div>
+        <div class="kv">Ancho<b id="kW">–</b></div>
+        <div class="kv">Regla media<b id="kH">–</b></div>
+      </div>
+      <div class="chips" role="group" aria-label="Márgenes destacados">
+        <button type="button" class="chip" data-z="MI" style="--zc:var(--zMI)">Margen izq.</button>
+        <button type="button" class="chip" data-z="C" style="--zc:var(--zC)">Centro</button>
+        <button type="button" class="chip" data-z="MD" style="--zc:var(--zMD);--zink:#172B3A">Margen der.</button>
+        <button type="button" id="zAll">Las 3</button>
+        <button type="button" id="zNone">Ninguna</button>
+      </div>
+      <button type="button" class="mini-btn dlbtn" data-dl="prof" data-name="seccion" data-title="Aporte al caudal y sección aforada" aria-label="Descargar gráfico" style="top:auto;margin-top:-6px;position:relative;float:right"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+      <div class="figwrap" style="clear:both"><svg id="prof" role="img" aria-label="Aporte de cada vertical al caudal y perfil de la sección a escala"></svg></div>
+    </div>
+    <div class="card">
+      <h2>Caudal por margen</h2>
+      <p class="sub">Asignación por tercios del ancho, o la indicada en cada vertical.</p>
+      <div class="scroll"><table id="zTable"></table></div>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <h2>Revisión ISO 748:2021</h2>
+      <ul class="qc" id="qc"></ul>
+    </div>
+  </div>
+  <div class="card full">
+    <h2>Estadística</h2>
+    <p class="sub" id="statSub"></p>
+    <div class="scroll"><table id="stTable"></table></div>
+    <h3>Repeticiones del mismo punto</h3>
+    <p class="sub" id="repSub"></p>
+    <div class="scroll"><table id="repTable"></table></div>
+  </div>
+</section>
+<!-- ================= MAPA ================= -->
+<section class="view two" id="v-mapa" hidden>
+  <div class="col">
+    <div class="card">
+      <div class="cardhead"><div><h2>Mapa del proyecto</h2><p class="sub" id="mapSub"></p></div>
+        <button type="button" class="mini-btn" data-dl="map" data-name="mapa" aria-label="Descargar mapa"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+      <div class="chips" role="group" aria-label="Punto seleccionado" id="ptChips"></div>
+      <div class="mapbox" id="mapbox">
+        <div class="maptools" id="mapTools" hidden>
+          <div class="seg" id="mapBase" role="group" aria-label="Mapa base"><button type="button" data-b="osm">Mapa</button><button type="button" data-b="sat">Satélite</button><button type="button" data-b="none">Sin fondo</button></div>
+          <div class="seg"><button type="button" id="mapFit" aria-label="Ver todo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></button><button type="button" id="mapKmz" aria-pressed="true">KMZ</button></div>
+        </div>
+        <div class="ml" id="mlMap"></div>
+        <div class="mapsvg" id="mapSvgBox"><svg id="mapSvg" role="img" aria-label="Esquema de los puntos del proyecto en coordenadas UTM"></svg></div>
+        <button type="button" class="gpsfab" id="mapGps" aria-label="Mi ubicación"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg></button>
+        <div class="mapsheet"><span class="ms-ic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 14c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg></span><span class="ms-t"><b>Nuevo aforo</b><small id="msTxt">Registra una medición en terreno</small></span><button type="button" class="pri" id="msGo">Iniciar <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      </div>
+      <ul class="legend" id="mapLeg"></ul>
+    </div>
+    <div class="card" id="offCard">
+      <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Mapa sin conexión</h2>
+      <p class="sub">Descarga el área del proyecto para verla en terreno sin señal. Se guarda en este dispositivo.</p>
+      <div class="grid">
+        <label>Área<select id="offArea"><option value="proj">Puntos y geometrías + 1,5 km</option><option value="view">Vista actual del mapa</option></select></label>
+        <label>Satélite hasta<select id="offSatZ"><option value="14">Zoom 14 (≈10 m, liviano)</option><option value="15" selected>Zoom 15 (detalle máximo)</option></select></label>
+      </div>
+      <ul class="qc" id="offInfo" style="margin-top:12px"></ul>
+      <div class="progress" id="offProg" style="margin-top:12px" hidden><i></i></div>
+      <p class="status" id="offMsg" style="margin-top:8px"></p>
+      <div class="btns" style="margin-top:10px">
+        <button type="button" class="pri" id="offOsm">Descargar mapa</button>
+        <button type="button" id="offSat">Descargar satélite</button>
+        <button type="button" class="ghost" id="offStop" hidden>Detener</button>
+        <button type="button" class="del" id="offClear">Borrar mapas guardados</button>
+      </div>
+      <p class="src" style="margin-top:10px">Mapa: © OpenStreetMap, OpenMapTiles, OpenFreeMap (hasta 3.000 teselas y 50 MB por descarga). Satélite: Sentinel-2 cloudless 2024 de EOX IT Services GmbH (contiene datos Copernicus Sentinel modificados), uso no comercial (CC BY-NC-SA 4.0).</p>
+    </div>
+  </div>
+  <div class="col">
+    <div class="card">
+      <div class="cardhead"><div><h2 id="ptName"></h2><p class="sub" id="ptDesc"></p></div></div>
+      <div class="readout" id="ptKv"></div>
+      <dl class="coords" id="ptCoords"></dl>
+      <div class="btns"><a class="btn" id="ptGmaps" target="_blank" rel="noopener noreferrer">Abrir en Google Maps</a><button type="button" id="ptNew"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Aforo aquí</button></div>
+      <ul class="qc" id="ptWarn" style="margin-top:12px"></ul>
+    </div>
+    <div class="card">
+      <div class="cardhead"><div><h2>Caudal en el tiempo</h2><p class="sub" id="ptQsub"></p></div><button type="button" class="mini-btn" data-dl="ptQ" data-name="caudal_tiempo" aria-label="Descargar gráfico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+      <div class="mini"><svg id="ptQ" role="img" aria-label="Caudal aforado en el punto a lo largo del tiempo"></svg></div>
+      <div class="cardhead" style="margin-top:14px"><div><h3 style="margin-top:0">Regla en el tiempo</h3><p class="sub">Promedio de las lecturas de inicio y término de cada aforo.</p></div><button type="button" class="mini-btn" data-dl="ptH" data-name="regla_tiempo" aria-label="Descargar gráfico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+      <div class="mini"><svg id="ptH" role="img" aria-label="Lectura de regla del punto a lo largo del tiempo"></svg></div>
+    </div>
+    <div class="card">
+      <div class="cardhead"><div><h2>Última sección aforada</h2><p class="sub" id="ptSecSub"></p></div><button type="button" class="mini-btn" data-dl="ptSec" data-name="ultima_seccion" aria-label="Descargar gráfico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+      <div class="figwrap sm"><svg id="ptSec" role="img" aria-label="Perfil de la última sección aforada en el punto"></svg></div>
+    </div>
+    <div class="card">
+      <h2>Aforos en este punto</h2>
+      <div class="scroll"><table id="ptTable"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ANÁLISIS ================= -->
+<section class="view" id="v-analisis" hidden>
+  <div class="card" id="grCard">
+    <div class="tabs" id="grTabs" role="tablist"><button type="button" data-g="serie">Caudal</button><button type="button" data-g="sec">Sección</button><button type="button" data-g="dist">Distribución</button></div>
+    <div class="grid" style="margin-top:12px">
+      <label>Punto<select id="grPt"></select></label>
+      <label>Periodo<select id="grPer"><option value="all">Todo</option><option value="365">Últimos 12 meses</option><option value="90">Últimos 3 meses</option></select></label>
+    </div>
+    <h2 id="grT" style="margin-top:16px"></h2><p class="sub" id="grSub"></p>
+    <div class="figwrap sm" id="grBox"><svg id="grSvg" role="img" aria-label="Gráfico de análisis"></svg></div>
+    <ul class="legend" id="grLeg"></ul>
+    <button type="button" class="soft" data-dl="grSvg" data-name="analisis" style="margin-top:14px;width:100%">Descargar gráfico <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+  </div>
+  <div class="card">
+    <h2>Cruce con antecedentes</h2>
+    <p class="sub" id="cxSub">Último aforo de cada punto frente a su valor de referencia. Edita las referencias en Proyecto › Antecedentes.</p>
+    <div class="scroll"><table id="cxTable"></table></div>
+    <h3>Lectura entre puntos</h3>
+    <ul class="qc" id="cxNotes"></ul>
+  </div>
+  <div class="two-even view" style="padding:0">
+    <div class="card">
+      <h2 id="balT">Balance instantáneo</h2>
+      <p class="sub" id="balSub"></p>
+      <div class="grid">
+        <label>Evaporación (mm/día)<input id="cfg_E" inputmode="decimal" placeholder="6"></label>
+        <label>Área del espejo (km²)<input id="cfg_A" inputmode="decimal" placeholder="km²"></label>
+        <label>Volumen (m³)<input id="cfg_V" inputmode="decimal" placeholder="m³"></label>
+        <label>Otros aportes (L/s)<input id="cfg_otros" inputmode="decimal" placeholder="no aforados"></label>
+      </div>
+      <p class="src" style="margin:6px 0 10px" id="balNote">La evaporación por defecto (6 mm/día) es un supuesto de verano; reemplázala por la de la estación que uses.</p>
+      <div class="conv" id="balOut"></div>
+      <p class="status" id="balTxt" style="margin-top:10px"></p>
+    </div>
+    <div class="card">
+      <div class="cardhead"><div><h2 id="lvT">Niveles</h2><p class="sub">Registra la regla del espejo o de la compuerta. Lee siempre a la misma hora y sin viento fuerte.</p></div><button type="button" class="mini-btn" data-dl="lvSvg" data-name="niveles" aria-label="Descargar gráfico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button></div>
+      <div class="grid">
+        <label>Fecha<input id="lv_f" type="date"></label>
+        <label class="wide">Hora<span class="row"><input id="lv_h" type="time"><button type="button" data-now="lv_h">Ahora</button></span></label>
+        <label>Lectura (cm)<input id="lv_cm" inputmode="decimal"></label>
+        <label>Regla<select id="lv_r"><option value="espejo">Espejo de agua</option><option value="compuerta">Compuerta</option><option value="otra">Otra</option></select></label>
+        <label class="full">Nota<input id="lv_n" maxlength="300" placeholder="viento, compuerta abierta, lluvia…"></label>
+      </div>
+      <div class="btns" style="margin-top:10px"><button type="button" class="pri" id="lvAdd">Agregar lectura</button></div>
+      <details style="margin-top:8px">
+        <summary>Umbrales de referencia</summary>
+        <div class="grid">
+          <label>Analizar regla<select id="cfg_regla"><option value="espejo">Espejo de agua</option><option value="compuerta">Compuerta</option><option value="otra">Otra</option></select></label>
+          <label>Nivel de alerta (cm)<input id="cfg_alerta" inputmode="decimal"></label>
+          <label>Nivel crítico (cm)<input id="cfg_critico" inputmode="decimal"></label>
+          <label>Lectura del fondo (cm)<input id="cfg_fondo" inputmode="decimal" placeholder="opcional"></label>
+        </div>
+        <p class="src">Umbrales de trabajo definidos por ti. No son normativos: el valor de referencia sale del balance hídrico del estudio.</p>
+      </details>
+      <div class="figwrap sm" style="margin-top:10px"><svg id="lvSvg" role="img" aria-label="Lecturas de nivel en el tiempo con tendencia y umbrales"></svg></div>
+      <div class="scroll"><table id="lvTable"></table></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>¿Es adecuado el nivel medido?</h2>
+    <p class="sub">Sugerencias a partir de tus lecturas, los aforos y los antecedentes. Orientativas: no reemplazan el balance hídrico.</p>
+    <ul class="qc" id="sug"></ul>
+  </div>
+  <div class="card" id="refCard">
+    <h2>Antecedentes de referencia</h2>
+    <div class="scroll"><table id="refTable"></table></div>
+  </div>
+</section>
+
+<!-- ================= HERRAMIENTAS ================= -->
+<section class="view two-even" id="v-herramientas" hidden>
+  <div class="card">
+    <h2>Conversión de caudal</h2>
+    <p class="sub">Volumen mensual según los días de cada mes del año elegido.</p>
+    <div class="grid">
+      <label>Caudal<input id="cvVal" inputmode="decimal"></label>
+      <label>Unidad<select id="cvUnit"><option value="ls">L/s</option><option value="m3s">m³/s</option><option value="lmin">L/min</option><option value="m3h">m³/h</option><option value="m3d">m³/día</option></select></label>
+      <label>Año<input id="cvYear" inputmode="numeric"></label>
+      <label>Mes<select id="cvMonth"></select></label>
+    </div>
+    <div class="btns" style="margin:10px 0 14px"><button type="button" id="cvUse">Usar caudal del aforo</button></div>
+    <div class="conv" id="cvOut"></div>
+  </div>
+  <div class="card">
+    <h2 id="cvYearT">Volumen por mes</h2>
+    <div class="scroll"><table id="cvTable"></table></div>
+  </div>
+  <div class="card">
+    <h2>Exportar a .csv</h2>
+    <p class="sub">Separador «;» y coma decimal, listo para Excel en español.</p>
+    <div class="btns">
+      <button type="button" class="pri" data-exp="one">Este aforo</button>
+      <button type="button" data-exp="all">Todas las verticales</button>
+      <button type="button" data-exp="sum">Resumen de aforos</button>
+      <button type="button" data-exp="lv">Niveles</button>
+    </div>
+    <div id="csvBox" hidden>
+      <p class="status" id="csvMsg" style="margin-top:10px"></p>
+      <textarea id="csvOut" readonly aria-label="Contenido CSV"></textarea>
+      <button type="button" id="btnCopy">Copiar CSV</button>
+    </div>
+  </div>
+  <div class="card" id="bkCard">
+    <h2>Respaldo</h2>
+    <p class="sub">Archivo .json con todo el proyecto. Puedes protegerlo con contraseña.</p>
+    <div class="btns">
+      <button type="button" class="pri" id="bkFile"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> Descargar respaldo</button>
+      <button type="button" id="bkDrive"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.6A3.8 3.8 0 0 1 17.5 18z"/></svg> Copia en Drive</button>
+    </div>
+    <p class="status" id="bkMsg" style="margin-top:8px"></p>
+  </div>
+  <div class="card full" id="shCard">
+    <h2><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg> Compartir con operadores</h2>
+    <div id="shBody"></div>
+  </div>
+  <div class="card full">
+    <h2>Gestión</h2>
+    <p class="sub" id="syncTxt"></p>
+    <div class="btns"><a class="btn" href="#/p/proyecto"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg> Editar proyecto</a><button type="button" class="del" id="btnDelAforo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Borrar este aforo</button></div>
+  </div>
+</section>
+
+<!-- ================= PROYECTO (edición) ================= -->
+<section class="view" id="v-proyecto" hidden>
+  <div class="card">
+    <h2>Proyecto</h2>
+    <div class="grid">
+      <label class="full">Nombre<input id="pjName" maxlength="80"></label>
+      <label class="full">Descripción<textarea id="pjDesc" maxlength="1000"></textarea></label>
+      <label>Sistema para UTM<select id="pjDatum"><option value="WGS84">WGS84</option><option value="SIRGAS">SIRGAS-Chile</option></select></label>
+      <label>Huso<select id="pjZone"><option value="19">19 S</option><option value="18">18 S</option><option value="17">17 S</option></select></label>
+      <label>Nombre del cuerpo de agua<input id="pjLake" maxlength="40" placeholder="laguna, embalse, humedal…"></label>
+      <label class="chk" style="align-self:end"><input type="checkbox" id="pjNoMap"> Trabajar sin mapa</label>
+    </div>
+  </div>
+  <div class="card">
+    <div class="cardhead"><div><h2>Puntos de aforo</h2><p class="sub">Coordenadas geográficas WGS84 o UTM del proyecto. Deja vacío si no hay mapa.</p></div></div>
+    <div class="seg" id="pjCoordMode" style="max-width:360px;margin-bottom:10px"><button type="button" data-m="utm">UTM</button><button type="button" data-m="geo">Lat, lon</button></div>
+    <div class="scroll"><table id="pjPts"></table></div>
+    <div class="btns" style="margin-top:10px">
+      <button type="button" id="pjAddPt"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Agregar punto</button>
+      <button type="button" id="pjKmz"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg> Importar KMZ/KML</button>
+      <input type="file" id="pjKmzIn" accept=".kmz,.kml" hidden>
+      <button type="button" class="del" id="pjClrGeom">Quitar geometrías KMZ</button>
+    </div>
+    <p class="src" id="pjGeomTxt" style="margin-top:8px"></p>
+  </div>
+  <div class="card">
+    <h2>Antecedentes y relaciones</h2>
+    <p class="sub">Referencia de caudal por punto (para el cruce) y el orden del flujo entre puntos.</p>
+    <div class="scroll"><table id="pjRefs"></table></div>
+    <h3>Tramos (aguas arriba → aguas abajo)</h3>
+    <div class="scroll"><table id="pjChain"></table></div>
+    <div class="btns" style="margin-top:8px"><button type="button" id="pjAddLink"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Agregar tramo</button></div>
+    <h3>Balance del cuerpo de agua</h3>
+    <div class="grid"><label>Entradas<select id="pjIn" multiple size="4"></select></label><label>Salidas<select id="pjOut" multiple size="4"></select></label></div>
+  </div>
+  <div class="card">
+    <h2>Zona peligrosa</h2>
+    <div class="btns"><button type="button" class="del" id="pjDelete"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg> Borrar proyecto de este dispositivo</button></div>
+    <p class="src" style="margin-top:8px">Si el proyecto está en Drive, el archivo de Drive no se borra.</p>
+  </div>
+</section>
+</main>
+
+<div class="dock" id="dock">
+  <span class="q" id="qBar">0 L/s</span>
+  <span class="s" id="sBar"></span>
+  <button type="button" id="btnAddV2" aria-label="Agregar vertical"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> Vertical</button>
+</div>
+
+<dialog id="dlg"><p id="dlgTxt"></p><label id="dlgInBox" hidden><span id="dlgInL"></span><input id="dlgIn"></label><div class="btns" style="margin-top:14px;justify-content:flex-end"><button type="button" id="dlgNo">Cancelar</button><button type="button" class="pri" id="dlgOk">Aceptar</button></div></dialog>
+<dialog id="sheet" class="sheet"><div class="grab"></div><div class="menu" id="sheetMenu"></div></dialog>
+<dialog id="phView"><img id="phImg" alt="Foto del aforo"><p id="phMiss" class="status" hidden>La foto no está en este equipo.</p><label style="margin-top:10px">Etiqueta<select id="phLabel"></select></label><p class="src" id="phMeta" style="margin:8px 0 12px"></p><div class="btns" style="justify-content:space-between"><button type="button" class="del" id="phDel">Borrar</button><span class="btns"><button type="button" id="phDl">Descargar</button><button type="button" class="pri" id="phClose">Cerrar</button></span></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="icons" hidden><span data-i="folderplus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v5M9.5 13h5"/></svg></span><span data-i="folderopen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v1"/><path d="M3 9h18l-2 9a2 2 0 0 1-2 1.6H5A2 2 0 0 1 3 18z"/></svg></span><span data-i="mapfold"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></svg></span><span data-i="chartbox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-4M12 16V8M17 16v-6"/></svg></span><span data-i="chev"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span><span data-i="arrow"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span><span data-i="camera"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg></span><span data-i="sun"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span data-i="moon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span><span data-i="gps"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22"/></svg></span><span data-i="drop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s-6.5 7.2-6.5 11.5a6.5 6.5 0 0 0 13 0C18.5 10.2 12 3 12 3z"/></svg></span><span data-i="calendar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span data-i="pulse"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg></span><span data-i="back"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></span><span data-i="plus"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span><span data-i="dots"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg></span><span data-i="home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/></svg></span><span data-i="settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><span data-i="cloud"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.6A3.8 3.8 0 0 1 17.5 18z"/></svg></span><span data-i="share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></span><span data-i="download"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></span><span data-i="upload"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg></span><span data-i="map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg></span><span data-i="layers"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span data-i="edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><span data-i="grip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></svg></span><span data-i="up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span data-i="down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><span data-i="trash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></span><span data-i="eye"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span data-i="eyeoff"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.5 7 10 7a9.6 9.6 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></span><span data-i="folder"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span data-i="file"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg></span><span data-i="wave"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 14c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0M3 19c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/></svg></span><span data-i="chart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></svg></span><span data-i="clip"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9.5 3h5v3h-5zM9 11h6M9 15h4"/></svg></span><span data-i="dash"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="10" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="15" width="8" height="6" rx="2"/></svg></span><span data-i="tool"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h4M13 17h7"/><circle cx="15.5" cy="7" r="2.3"/><circle cx="10.5" cy="17" r="2.3"/></svg></span><span data-i="lock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span data-i="refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span><span data-i="x"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span data-i="size"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg></span><span data-i="palette"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.4-1-2.4 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.1-4-7.5-9-7.5z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10" cy="7" r="1.1"/><circle cx="15" cy="7.5" r="1.1"/></svg></span><span data-i="pin"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/></svg></span><span data-i="check"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i="image"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></span><span data-i="globe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span data-i="grid"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 12h16M12 4v16"/></svg></span><span data-i="logo"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18l-4.5 10h-9z" fill="currentColor" fill-opacity=".25"/><path d="M3 9h18" stroke-width="2.2"/><path d="M8 6V4.5M12 6V2.5M16 6V3.5" stroke-width="2.4"/></svg></span></div>
+<script src="config.js?v=d92f43ab"></script>
+<script src="vendor/maplibre-gl.js"></script>
+<script src="app.js?v=d92f43ab"></script>
+</body>
+</html>
